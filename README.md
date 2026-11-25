@@ -24,8 +24,16 @@ Each `keys add` prints the key once; only its hash is stored. Follow the sync wi
 
 ### On Dokploy
 
-Create an Application that builds this `Dockerfile`, add two persistent volume mounts (`/vault` and `/config`), and point a domain at port 3000.
-Run `setup-sync` and `keys add` from the container's terminal in the Dokploy UI.
+GitHub Actions builds the image on every push to `main` and publishes it as `ghcr.io/savjee/obsidian-mcp-gate:latest`. Dokploy only has to pull it.
+
+1. **Registry** (the image is private): create a GitHub token (classic) with the `read:packages` scope. In Dokploy, add a registry with URL `ghcr.io`, your GitHub username, and the token as password.
+2. **Application:** create an Application with provider **Docker**, image `ghcr.io/savjee/obsidian-mcp-gate:latest`, and select the registry.
+3. **Volumes** (Advanced → Volumes/Mounts): add two Volume Mounts, `obsidian-vault` → `/vault` and `obsidian-config` → `/config`.
+   Do this before the first deploy: without them the login, the keys and the vault are lost on every redeploy.
+4. **Domain:** add a domain with container port `3000` and HTTPS enabled.
+5. **Deploy**, then open the container's terminal in Dokploy and run `setup-sync`, `setup-sync "My Vault"` and `keys add ...` as above (without the `docker compose exec obsidian-mcp` prefix).
+
+After a later push, press Deploy in Dokploy to pull the new image.
 
 ## Connecting an agent
 
