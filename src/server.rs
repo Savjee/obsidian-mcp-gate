@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use axum::body::{Body, to_bytes};
 use axum::extract::{Request, State};
 use axum::http::{StatusCode, header};
 use axum::middleware::{self, Next};
@@ -59,7 +60,7 @@ pub fn router(state: Arc<AppState>) -> Router {
 /// permissions travel with the request, so the MCP handler can find them.
 async fn authenticate(
     State(state): State<Arc<AppState>>,
-    mut request: Request,
+    request: Request,
     next: Next,
 ) -> Response {
     let token = request
@@ -75,6 +76,19 @@ async fn authenticate(
 
     match grant {
         Some(grant) => {
+            let (parts, body) = request.into_parts();
+            let Ok(bytes) = to_bytes(body, MAX_BODY_BYTES).await else {
+                state
+                    .audit
+                    .log(json!({ "key": grant.name, "event": "request_too_large" }));
+                return (
+                    StatusCode::PAYLOAD_TOO_LARGE,
+                    Json(json!({ "error": "Request is too large" })),
+                )
+                    .into_response();
+            };
+            log_request(&state.audit, &grant.name, parts.method.as_str(), &bytes);
+            let mut request = Request::from_parts(parts, Body::from(bytes));
             request.extensions_mut().insert(Arc::new(grant));
             next.run(request).await
         }
@@ -88,6 +102,44 @@ async fn authenticate(
                 Json(json!({ "error": "Missing or invalid API key" })),
             )
                 .into_response()
+        }
+    }
+}
+
+/// Largest request body accepted: room for a 5 MB note plus JSON escaping.
+const MAX_BODY_BYTES: usize = 16 * 1024 * 1024;
+
+/// Logs every MCP message in an authenticated request, except tool calls,
+/// which [`VaultServer::call_tool`] logs itself with their arguments and outcome.
+fn log_request(audit: &Audit, key: &str, http_method: &str, body: &[u8]) {
+    if http_method != "POST" {
+        audit.log(json!({ "key": key, "event": "http", "method": http_method }));
+        return;
+    }
+    let messages = match serde_json::from_slice::<Value>(body) {
+        Ok(Value::Array(batch)) => batch,
+        Ok(message) => vec![message],
+        Err(_) => {
+            audit.log(json!({ "key": key, "event": "invalid_json" }));
+            return;
+        }
+    };
+    for message in messages {
+        let method = message.get("method").and_then(Value::as_str);
+        match method {
+            Some("tools/call") => {}
+            Some(method) => {
+                let mut entry = json!({ "key": key, "event": "mcp", "method": method });
+                // Show which client connected, e.g. "claude-code 2.1.0".
+                if method == "initialize"
+                    && let Some(client) = message.pointer("/params/clientInfo")
+                {
+                    entry["client"] = client.clone();
+                }
+                audit.log(entry);
+            }
+            // A response from the client to a server request; nothing to log.
+            None => {}
         }
     }
 }

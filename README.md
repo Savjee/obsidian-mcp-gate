@@ -93,7 +93,7 @@ Every search reads the files it is allowed to see; there is no index.
 
 ## Good to know
 
-- **Audit log:** every call is logged with key name, tool and arguments, but never note contents or secrets, to `docker compose logs` and `/config/mcp/audit.log`.
+- **Audit log:** every MCP message is logged, one JSON line each, to `docker compose logs` and `/config/mcp/audit.log`: tool calls with key name, arguments and outcome; other messages (`initialize`, `tools/list`, ...) with key name and method; failed logins too. Note contents and secrets are never logged.
 - **Network:** the compose file binds to `127.0.0.1` only. Keys travel in an HTTP header, so use HTTPS (a Dokploy domain does this) before reaching it from another machine.
 - **Writes go straight to the vault folder.** Obsidian Headless picks them up and syncs them to your other devices.
 - **Extra safety net:** `docker compose exec obsidian-mcp ob sync-config --path /vault --mode pull-only` stops anything written in the container from syncing back.

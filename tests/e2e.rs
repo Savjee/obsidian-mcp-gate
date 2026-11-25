@@ -558,6 +558,10 @@ async fn revoking_a_key_takes_effect_immediately_and_calls_are_audited() {
     assert!(log.contains(r#""key":"writer""#) && log.contains(r#""tool":"write_note""#));
     assert!(log.contains(r#""args":{"path":"Projects/Inbox/a.md"}"#));
     assert!(log.contains(r#""event":"auth_failed""#));
+    // Other MCP messages are logged too; tool calls only once, by the tool handler.
+    assert!(log.contains(r#""key":"temp","method":"tools/list""#));
+    assert_eq!(log.matches(r#""tool":"write_note""#).count(), 1);
+    assert!(!log.contains(r#""method":"tools/call""#));
     // Note contents and key secrets never end up in the log.
     assert!(
         !log.contains("private words") && !log.contains("my secret diary") && !log.contains("obs_")
