@@ -71,6 +71,15 @@ pub fn compile_globs(patterns: &[String]) -> std::result::Result<GlobSet, globse
     builder.build()
 }
 
+/// Glob patterns as one readable line, for showing a key's permissions.
+pub fn describe_globs(globs: &[String]) -> String {
+    if globs.is_empty() {
+        "(nothing)".to_string()
+    } else {
+        globs.join(", ")
+    }
+}
+
 /// The permissions of one API key. Deny by default; read and write are independent.
 pub struct Grant {
     pub name: String,

@@ -3,6 +3,7 @@ use std::sync::Arc;
 
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
+use obsidian_mcp::acl::describe_globs;
 use obsidian_mcp::audit::Audit;
 use obsidian_mcp::keys::KeyStore;
 use obsidian_mcp::server::{AppState, router};
@@ -68,14 +69,6 @@ enum KeysAction {
     Revoke { name: String },
 }
 
-fn patterns(globs: &[String]) -> String {
-    if globs.is_empty() {
-        "(nothing)".to_string()
-    } else {
-        globs.join(", ")
-    }
-}
-
 fn print_token(token: &str) {
     println!("\n  {token}\n\nStore it now: only its hash is kept, it cannot be shown again.");
 }
@@ -85,8 +78,8 @@ fn run_keys(store: &KeyStore, action: KeysAction) -> Result<()> {
         KeysAction::Add { name, read, write } => {
             let token = store.add(&name, read.clone(), write.clone())?;
             println!("Created key \"{name}\"");
-            println!("  read:  {}", patterns(&read));
-            println!("  write: {}", patterns(&write));
+            println!("  read:  {}", describe_globs(&read));
+            println!("  write: {}", describe_globs(&write));
             print_token(&token);
         }
         KeysAction::List => {
@@ -96,8 +89,8 @@ fn run_keys(store: &KeyStore, action: KeysAction) -> Result<()> {
             }
             for key in keys {
                 println!("{}  (created {})", key.name, key.created);
-                println!("  read:  {}", patterns(&key.read));
-                println!("  write: {}", patterns(&key.write));
+                println!("  read:  {}", describe_globs(&key.read));
+                println!("  write: {}", describe_globs(&key.write));
             }
         }
         KeysAction::Rotate { name } => {

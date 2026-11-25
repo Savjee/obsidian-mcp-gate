@@ -8,7 +8,7 @@
 //! - [`vault`]: file operations, each checked against a key's permissions
 //! - [`note`]: frontmatter and tag parsing
 //! - [`search`]: search by text, properties and tags
-//! - [`tools`]: the MCP tools and their arguments
+//! - [`tools`]: the MCP tools, one file per tool in `src/tools/`
 //! - [`server`]: HTTP, authentication and the MCP protocol
 //! - [`audit`]: the audit log
 
