@@ -126,7 +126,3 @@ Without Rust installed, run the tests in Docker:
 ```bash
 docker run --rm -v "$PWD":/src -w /src rust:1-bookworm cargo test
 ```
-
-## mcp-prototype-node/
-
-The first prototype of the server, in Node. The Rust server replaces it; it is not part of the image and can be deleted.
