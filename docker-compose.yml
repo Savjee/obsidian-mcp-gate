@@ -1,0 +1,16 @@
+services:
+  obsidian-mcp:
+    build: .
+    image: obsidian-mcp
+    restart: unless-stopped
+    ports:
+      # Only reachable from this machine. Put a TLS reverse proxy (or Tailscale)
+      # in front before exposing it anywhere else: keys travel in a header.
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - vault:/vault # the synced copy of your notes
+      - config:/config # Obsidian login, sync state, API keys, audit log
+
+volumes:
+  vault:
+  config:
