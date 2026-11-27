@@ -236,4 +236,28 @@ impl Vault {
         fs::write(self.abs(&rel)?, updated)?;
         Ok(count)
     }
+
+    /// Deletes one regular file. Never a folder, never a symlink, and the
+    /// path is taken literally. Needs read access too, like [`Vault::edit`].
+    pub fn delete(&self, grant: &Grant, path: &str) -> Result<String> {
+        let rel = normalize_rel(path, false)?;
+        grant.assert_read(&rel)?;
+        grant.assert_write(&rel)?;
+        let abs = self.abs(&rel)?;
+        match fs::symlink_metadata(&abs) {
+            Ok(meta) if meta.is_file() => {}
+            Ok(meta) if meta.is_dir() => {
+                return Err(ToolError::User(format!(
+                    "\"{rel}\" is a folder; only single files can be deleted"
+                )));
+            }
+            Ok(_) => return Err(ToolError::User(format!("\"{rel}\" is not a file"))),
+            Err(err) if matches!(err.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {
+                return Err(ToolError::User(format!("Not found: \"{rel}\"")));
+            }
+            Err(err) => return Err(err.into()),
+        }
+        fs::remove_file(&abs)?;
+        Ok(rel)
+    }
 }

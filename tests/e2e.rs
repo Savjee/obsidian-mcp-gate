@@ -467,7 +467,7 @@ async fn scoped_key_can_only_write_inside_its_write_paths() {
             "write_note",
             json!({ "path": "Projects/Inbox", "content": "x", "overwrite": true }),
         ),
-        ("delete_note", json!({ "path": new })),
+        ("delete_note", json!({ "path": idea })),
         (
             "move_note",
             json!({ "from": new, "to": "Projects/Inbox/moved.md" }),
@@ -481,6 +481,69 @@ async fn scoped_key_can_only_write_inside_its_write_paths() {
         "outside the vault"
     );
     assert!(!server.exists("Private/x.md"));
+}
+
+#[tokio::test]
+async fn delete_removes_exactly_one_file_inside_the_key_scope() {
+    let server = start().await;
+    let key = &server.writer;
+
+    for path in [
+        "Projects/Inbox/*",
+        "Projects/Inbox/*.md",
+        "Projects/Inbox/todo.m?",
+        "Projects/Inbox",
+        "Projects/Inbox/",
+        "Projects/Inbox/missing.md",
+        "Projects/Inbox/link.md",
+        "Projects/Inbox/../Idea.md",
+        "Projects/Idea.md",
+        "Private/Diary.md",
+        ".obsidian/app.json",
+    ] {
+        server
+            .refused(key, "delete_note", json!({ "path": path }))
+            .await;
+    }
+    for rel in [
+        "Projects/Inbox/todo.md",
+        "Projects/Inbox/link.md",
+        "Projects/Idea.md",
+        "Private/Diary.md",
+        ".obsidian/app.json",
+    ] {
+        assert!(server.exists(rel), "{rel} should still exist");
+    }
+    assert!(server.dir.path().join("outside.md").exists());
+
+    assert_eq!(
+        server
+            .ok(
+                key,
+                "delete_note",
+                json!({ "path": "Projects/Inbox/todo.md" })
+            )
+            .await,
+        "Deleted Projects/Inbox/todo.md"
+    );
+    assert!(!server.exists("Projects/Inbox/todo.md"));
+    assert!(server.exists("Projects/Inbox"));
+    server
+        .refused(
+            key,
+            "delete_note",
+            json!({ "path": "Projects/Inbox/todo.md" }),
+        )
+        .await;
+
+    // Keys without both read and write access are not offered the tool.
+    for key in [&server.reader, &server.dropbox] {
+        let text = server
+            .refused(key, "delete_note", json!({ "path": "Welcome.md" }))
+            .await;
+        assert_eq!(text, "Unknown tool: delete_note");
+    }
+    assert!(server.exists("Welcome.md"));
 }
 
 #[tokio::test]

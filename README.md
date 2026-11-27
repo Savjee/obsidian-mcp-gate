@@ -74,6 +74,7 @@ keys revoke <name>
 | `write_note` | Creates a note; replaces an existing one only with `overwrite: true`. | write |
 | `append_note` | Adds text to the end of a note, creating it if needed. | write |
 | `edit_note` | Replaces an exact piece of text. | read + write |
+| `delete_note` | Deletes one file by its exact path; no wildcards, no folders. | read + write |
 
 ### Search
 
@@ -97,7 +98,7 @@ Every search reads the files it is allowed to see; there is no index.
 
 - **Audit log:** every MCP message is logged, one JSON line each, to `docker compose logs` and `/config/mcp/audit.log`: tool calls with key name, arguments and outcome; other messages (`initialize`, `tools/list`, ...) with key name and method; failed logins too. Note contents and secrets are never logged.
 - **Network:** locally, the port is published on `127.0.0.1` only (`docker-compose.override.yml`). Keys travel in an HTTP header, so use HTTPS (a Dokploy domain does this) before reaching it from another machine.
-- **Writes go straight to the vault folder.** Obsidian Headless picks them up and syncs them to your other devices.
+- **Writes go straight to the vault folder.** Obsidian Headless picks them up and syncs them to your other devices. Deletions sync too; Obsidian Sync keeps deleted files in its version history, so you can restore them under *Deleted files* in the Sync settings.
 - **Extra safety net:** `docker compose exec obsidian-mcp ob sync-config --path /vault --mode pull-only` stops anything written in the container from syncing back.
 - **Volumes:** `/vault` holds the notes; `/config` holds the Obsidian login, sync state, keys and audit log.
 

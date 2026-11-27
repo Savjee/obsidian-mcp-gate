@@ -9,6 +9,7 @@
 //! it, and add it to [`registry`].
 
 mod append_note;
+mod delete_note;
 mod edit_note;
 mod get_permissions;
 mod list_files;
@@ -112,6 +113,7 @@ fn registry() -> Vec<Entry> {
         entry::<write_note::WriteNote>(),
         entry::<append_note::AppendNote>(),
         entry::<edit_note::EditNote>(),
+        entry::<delete_note::DeleteNote>(),
     ]
 }
 
@@ -169,6 +171,6 @@ mod tests {
             names(&[], &["Inbox/**"]),
             ["get_permissions", "write_note", "append_note"]
         );
-        assert_eq!(names(&["**"], &["**"]).len(), 7);
+        assert_eq!(names(&["**"], &["**"]).len(), 8);
     }
 }
