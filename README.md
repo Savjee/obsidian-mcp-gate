@@ -35,6 +35,8 @@ GitHub Actions builds the image on every push to `main` and publishes it as `ghc
 
 After a later push, press Deploy in Dokploy to pull the new image.
 
+**Or as a Docker Compose service:** point Dokploy at this repository and `docker-compose.yml`. It builds the image on the server and keeps the data in the compose file's named volumes; add the domain (port `3000`) under Domains. `docker-compose.yml` publishes no host ports, so it does not clash with other services. Only a local `docker compose` also loads `docker-compose.override.yml`, which publishes port 3000 on `127.0.0.1`.
+
 ## Connecting an agent
 
 The endpoint is `/mcp` (Streamable HTTP), with the key as a bearer token:
@@ -94,7 +96,7 @@ Every search reads the files it is allowed to see; there is no index.
 ## Good to know
 
 - **Audit log:** every MCP message is logged, one JSON line each, to `docker compose logs` and `/config/mcp/audit.log`: tool calls with key name, arguments and outcome; other messages (`initialize`, `tools/list`, ...) with key name and method; failed logins too. Note contents and secrets are never logged.
-- **Network:** the compose file binds to `127.0.0.1` only. Keys travel in an HTTP header, so use HTTPS (a Dokploy domain does this) before reaching it from another machine.
+- **Network:** locally, the port is published on `127.0.0.1` only (`docker-compose.override.yml`). Keys travel in an HTTP header, so use HTTPS (a Dokploy domain does this) before reaching it from another machine.
 - **Writes go straight to the vault folder.** Obsidian Headless picks them up and syncs them to your other devices.
 - **Extra safety net:** `docker compose exec obsidian-mcp ob sync-config --path /vault --mode pull-only` stops anything written in the container from syncing back.
 - **Volumes:** `/vault` holds the notes; `/config` holds the Obsidian login, sync state, keys and audit log.

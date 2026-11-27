@@ -1,0 +1,9 @@
+# Loaded automatically by `docker compose` next to docker-compose.yml, so this
+# only applies when you run it yourself. Dokploy passes docker-compose.yml
+# explicitly and ignores this file.
+services:
+  obsidian-mcp:
+    ports:
+      # Only reachable from this machine. Put a TLS reverse proxy (or Tailscale)
+      # in front before exposing it anywhere else: keys travel in a header.
+      - "127.0.0.1:3000:3000"
