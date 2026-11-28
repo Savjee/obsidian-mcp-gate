@@ -6,6 +6,8 @@ One Docker container that gives AI agents controlled access to an Obsidian vault
 - **An MCP server**, written in Rust, lets agents read, search and write that copy.
 - **API keys with path permissions** decide what each agent may do.
 
+![Architecture: an AI agent talks MCP to the gate inside the Docker container; the gate and Obsidian Headless share /vault; Obsidian Headless syncs with Obsidian Sync](docs/architecture.svg)
+
 ## Run it
 
 ```bash

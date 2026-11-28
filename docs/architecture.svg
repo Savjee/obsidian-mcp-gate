@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 770 350" width="770" height="350">
+  <title>obsidian-mcp-gate architecture</title>
+  <style>
+    text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #1f2328; }
+    .title { font-size: 15px; font-weight: 600; }
+    .sub { font-size: 11.5px; fill: #656d76; }
+    .label { font-size: 11px; fill: #656d76; }
+    .box { fill: #ffffff; stroke: #d0d7de; stroke-width: 1.5; }
+    .agent { stroke: #d97706; }
+    .gate { stroke: #0d9488; }
+    .obs { stroke: #7c3aed; }
+    .container { fill: #f6f8fa; stroke: #8c959f; stroke-width: 1.5; stroke-dasharray: 6 5; }
+    .ctitle { font-size: 12px; font-weight: 600; fill: #656d76; letter-spacing: 0.3px; }
+    .line { stroke: #8c959f; stroke-width: 1.5; fill: none; }
+    .head { fill: #8c959f; }
+    @media (prefers-color-scheme: dark) {
+      text { fill: #e6edf3; }
+      .sub, .label, .ctitle { fill: #9198a1; }
+      .box { fill: #0d1117; stroke: #3d444d; }
+      .agent { stroke: #f59e0b; }
+      .gate { stroke: #2dd4bf; }
+      .obs { stroke: #a78bfa; }
+      .container { fill: #161b22; stroke: #656c76; }
+      .line { stroke: #656c76; }
+      .head { fill: #656c76; }
+    }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="head" d="M0,0 L10,5 L0,10 z"/>
+    </marker>
+  </defs>
+
+  <!-- Docker container -->
+  <rect class="container" x="220" y="30" width="520" height="210" rx="12"/>
+  <text class="ctitle" x="240" y="54">Docker container</text>
+
+  <!-- Agent (outside) -->
+  <rect class="box agent" x="30" y="80" width="150" height="70" rx="10"/>
+  <text class="title" x="105" y="111" text-anchor="middle">AI agent</text>
+  <text class="sub" x="105" y="130" text-anchor="middle">Claude, Codex, …</text>
+
+  <!-- MCP gate -->
+  <rect class="box gate" x="250" y="80" width="160" height="70" rx="10"/>
+  <text class="title" x="330" y="120" text-anchor="middle">MCP gate</text>
+
+  <!-- Obsidian Headless -->
+  <rect class="box obs" x="550" y="80" width="160" height="70" rx="10"/>
+  <text class="title" x="630" y="120" text-anchor="middle">Obsidian Headless</text>
+
+  <!-- /vault -->
+  <rect class="box" x="420" y="178" width="120" height="40" rx="8"/>
+  <text class="title" x="480" y="203" text-anchor="middle">/vault</text>
+
+  <!-- Obsidian Sync (outside) -->
+  <rect class="box obs" x="550" y="270" width="160" height="60" rx="10"/>
+  <text class="title" x="630" y="305" text-anchor="middle">Obsidian Sync</text>
+
+  <!-- Agent -> gate -->
+  <path class="line" d="M181 115 H248" marker-end="url(#a)"/>
+  <text class="label" x="215" y="106" text-anchor="middle">MCP</text>
+  <text class="label" x="215" y="132" text-anchor="middle">bearer key</text>
+
+  <!-- gate <-> vault -->
+  <path class="line" d="M330 152 V198 H418" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text class="label" x="322" y="176" text-anchor="end">read / write,</text>
+  <text class="label" x="322" y="190" text-anchor="end">per agent key</text>
+
+  <!-- headless <-> vault -->
+  <path class="line" d="M630 152 V198 H542" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text class="label" x="620" y="190" text-anchor="end">sync files</text>
+
+  <!-- headless <-> Obsidian Sync -->
+  <path class="line" d="M680 152 V268" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text class="label" x="690" y="258">sync</text>
+</svg>
