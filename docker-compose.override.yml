@@ -1,6 +1,6 @@
 # Loaded automatically by `docker compose` next to docker-compose.yml, so this
-# only applies when you run it yourself. Dokploy passes docker-compose.yml
-# explicitly and ignores this file.
+# applies to a plain `docker compose up`. Platforms that pass docker-compose.yml
+# explicitly (with -f) ignore this file.
 services:
   obsidian-mcp:
     ports:

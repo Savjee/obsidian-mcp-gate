@@ -3,8 +3,8 @@ services:
     build: .
     image: obsidian-mcp
     restart: unless-stopped
-    # No ports are published here, so the file works as-is on Dokploy, where
-    # Traefik reaches the container over Docker's internal network.
+    # No ports are published here, so the file works as-is behind a reverse
+    # proxy that reaches the container over Docker's internal network.
     # Locally, docker-compose.override.yml publishes the port.
     expose:
       - "3000"

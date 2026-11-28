@@ -1,10 +1,12 @@
-# obsidian-mcp
+# obsidian-mcp-gate
 
 One Docker container that gives AI agents controlled access to an Obsidian vault:
 
 - **Obsidian Headless** (`ob`) keeps a copy of the vault in sync through Obsidian Sync, without the desktop app.
 - **An MCP server**, written in Rust, lets agents read, search and write that copy.
 - **API keys with path permissions** decide what each agent may do.
+
+You need Docker and an [Obsidian Sync](https://obsidian.md/sync) subscription.
 
 ![Architecture: an AI agent talks MCP to the gate inside the Docker container; the gate and Obsidian Headless share /vault; Obsidian Headless syncs with Obsidian Sync](docs/architecture.svg)
 
@@ -24,29 +26,24 @@ docker compose exec obsidian-mcp keys add inbox-writer --read 'Projects/**' --wr
 
 Each `keys add` prints the key once; only its hash is stored. Follow the sync with `docker compose logs -f`.
 
-### On Dokploy
+## Running it on a server
 
-GitHub Actions builds the image on every push to `main` and publishes it as `ghcr.io/savjee/obsidian-mcp-gate:latest`. Dokploy only has to pull it.
+`docker compose` also loads `docker-compose.override.yml`, which publishes port 3000 on `127.0.0.1` only. `docker-compose.yml` itself publishes no ports, for platforms that pass it explicitly and route traffic over Docker's network. Either way:
 
-1. **Registry** (the image is private): create a GitHub token (classic) with the `read:packages` scope. In Dokploy, add a registry with URL `ghcr.io`, your GitHub username, and the token as password.
-2. **Application:** create an Application with provider **Docker**, image `ghcr.io/savjee/obsidian-mcp-gate:latest`, and select the registry.
-3. **Volumes** (Advanced → Volumes/Mounts): add two Volume Mounts, `obsidian-vault` → `/vault` and `obsidian-config` → `/config`.
-   Do this before the first deploy: without them the login, the keys and the vault are lost on every redeploy.
-4. **Domain:** add a domain with container port `3000` and HTTPS enabled.
-5. **Deploy**, then open the container's terminal in Dokploy and run `setup-sync`, `setup-sync "My Vault"` and `keys add ...` as above (without the `docker compose exec obsidian-mcp` prefix).
-
-After a later push, press Deploy in Dokploy to pull the new image.
-
-**Or as a Docker Compose service:** point Dokploy at this repository and `docker-compose.yml`. It builds the image on the server and keeps the data in the compose file's named volumes; add the domain (port `3000`) under Domains. `docker-compose.yml` publishes no host ports, so it does not clash with other services. Only a local `docker compose` also loads `docker-compose.override.yml`, which publishes port 3000 on `127.0.0.1`.
+- **Use HTTPS.** Keys travel in an HTTP header, so put a TLS reverse proxy (Traefik, Caddy, nginx, ...) or a private network such as Tailscale in front of port `3000` before reaching it from another machine.
+- **Keep both volumes.** `/vault` holds the notes; `/config` holds the Obsidian login, sync state, keys and audit log. Without a persistent `/config`, every redeploy loses the login and the keys.
+- **Run the setup commands in the container** (`setup-sync`, `keys add ...`), the same as above.
 
 ## Connecting an agent
 
-The endpoint is `/mcp` (Streamable HTTP), with the key as a bearer token:
+The endpoint is `/mcp` (Streamable HTTP), with the key as a bearer token. For Claude Code:
 
 ```bash
 claude mcp add --transport http obsidian http://localhost:3000/mcp \
   --header "Authorization: Bearer obs_..."
 ```
+
+Any MCP client that supports Streamable HTTP and custom headers works the same way.
 
 ## Keys and permissions
 
@@ -99,10 +96,8 @@ Every search reads the files it is allowed to see; there is no index.
 ## Good to know
 
 - **Audit log:** every MCP message is logged, one JSON line each, to `docker compose logs` and `/config/mcp/audit.log`: tool calls with key name, arguments and outcome; other messages (`initialize`, `tools/list`, ...) with key name and method; failed logins too. Note contents and secrets are never logged.
-- **Network:** locally, the port is published on `127.0.0.1` only (`docker-compose.override.yml`). Keys travel in an HTTP header, so use HTTPS (a Dokploy domain does this) before reaching it from another machine.
 - **Writes go straight to the vault folder.** Obsidian Headless picks them up and syncs them to your other devices. Deletions sync too; Obsidian Sync keeps deleted files in its version history, so you can restore them under *Deleted files* in the Sync settings.
 - **Extra safety net:** `docker compose exec obsidian-mcp ob sync-config --path /vault --mode pull-only` stops anything written in the container from syncing back.
-- **Volumes:** `/vault` holds the notes; `/config` holds the Obsidian login, sync state, keys and audit log.
 
 ## Settings
 
