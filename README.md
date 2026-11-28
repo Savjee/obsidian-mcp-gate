@@ -1,4 +1,4 @@
-<img src="docs/logo.svg" width="80" alt="obsidian-mcp-gate logo">
+<p align="center"><img src="docs/logo.svg" width="80" alt="obsidian-mcp-gate logo"></p>
 
 # obsidian-mcp-gate
 
