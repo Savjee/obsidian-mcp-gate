@@ -1,3 +1,5 @@
+<img src="docs/logo.svg" width="80" alt="obsidian-mcp-gate logo">
+
 # obsidian-mcp-gate
 
 One Docker container that gives AI agents controlled access to an Obsidian vault:
