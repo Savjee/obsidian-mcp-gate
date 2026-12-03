@@ -1,12 +1,32 @@
 # --- Build the MCP server -----------------------------------------------------
-FROM rust:1-bookworm AS build
+# Runs on the build machine's own architecture and cross-compiles for the
+# target one, so an arm64 image does not compile Rust under emulation.
+FROM --platform=$BUILDPLATFORM rust:1-bookworm AS build
+ARG TARGETARCH
 WORKDIR /src
+RUN set -eu; \
+    case "$TARGETARCH" in \
+      amd64) arch=x86_64;  debarch=amd64 ;; \
+      arm64) arch=aarch64; debarch=arm64 ;; \
+      *) echo "Unsupported architecture: $TARGETARCH" >&2; exit 1 ;; \
+    esac; \
+    echo "$arch-unknown-linux-gnu" > /rust-target; \
+    rustup target add "$arch-unknown-linux-gnu"; \
+    if [ "$(uname -m)" != "$arch" ]; then \
+      apt-get update; \
+      apt-get install -y --no-install-recommends "gcc-$(echo "$arch" | tr _ -)-linux-gnu" "libc6-dev-$debarch-cross"; \
+      rm -rf /var/lib/apt/lists/*; \
+    fi
 COPY Cargo.toml Cargo.lock ./
 COPY src ./src
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
-    --mount=type=cache,target=/src/target \
-    cargo build --release --locked \
-    && cp target/release/obsidian-mcp /obsidian-mcp
+    --mount=type=cache,id=cargo-target-$TARGETARCH,target=/src/target \
+    set -eu; \
+    target="$(cat /rust-target)"; \
+    arch="${target%%-*}"; \
+    export "CARGO_TARGET_$(echo "$target" | tr a-z- A-Z_)_LINKER=$(echo "$arch" | tr _ -)-linux-gnu-gcc"; \
+    cargo build --release --locked --target "$target"; \
+    cp "target/$target/release/obsidian-mcp" /obsidian-mcp
 
 # --- Runtime image ------------------------------------------------------------
 FROM node:22-bookworm-slim
