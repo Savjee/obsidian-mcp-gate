@@ -15,20 +15,25 @@ You need Docker and an [Obsidian Sync](https://obsidian.md/sync) subscription.
 ## Quick start
 
 ```bash
-docker compose up -d --build
+docker run -d --name obsidian-mcp-gate --restart unless-stopped \
+  -p 127.0.0.1:3000:3000 \
+  -v obsidian-vault:/vault -v obsidian-config:/config \
+  ghcr.io/savjee/obsidian-mcp-gate:latest
 
 # 1. Connect the vault to Obsidian Sync (once)
-docker compose exec obsidian-mcp setup-sync               # log in, list your remote vaults
-docker compose exec obsidian-mcp setup-sync "My Vault"    # connect and start syncing
+docker exec -it obsidian-mcp-gate setup-sync               # log in, list your remote vaults
+docker exec -it obsidian-mcp-gate setup-sync "My Vault"    # connect and start syncing
 
 # 2. Create keys
-docker compose exec obsidian-mcp keys add reader --read '**'
-docker compose exec obsidian-mcp keys add inbox-writer --read 'Projects/**' --write 'Projects/Inbox/**'
+docker exec obsidian-mcp-gate keys add reader --read '**'
+docker exec obsidian-mcp-gate keys add inbox-writer --read 'Projects/**' --write 'Projects/Inbox/**'
 ```
 
-Each `keys add` prints the key once; only its hash is stored. Follow the sync with `docker compose logs -f`.
+Each `keys add` prints the key once; only its hash is stored. Follow the sync with `docker logs -f obsidian-mcp-gate`.
 
-Locally, the port is published on `127.0.0.1` only. Keys travel in an HTTP header, so put HTTPS in front (a reverse proxy such as Caddy or Traefik, or Tailscale) before reaching it from another machine. Keep both volumes: `/vault` holds the notes; `/config` holds the Obsidian login, sync state, keys and audit log.
+The port is published on `127.0.0.1` only. Keys travel in an HTTP header, so put HTTPS in front (a reverse proxy such as Caddy or Traefik, or Tailscale) before reaching it from another machine. Keep both volumes: `/vault` holds the notes; `/config` holds the Obsidian login, sync state, keys and audit log.
+
+To build the image yourself instead, clone this repository and run `docker compose up -d --build`; the commands above then become `docker compose exec obsidian-mcp ...`.
 
 ## Connecting an agent
 
