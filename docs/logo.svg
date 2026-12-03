@@ -2,10 +2,6 @@
   <title>obsidian-mcp-gate</title>
   <polygon points="32,5 51,22 44,58 20,58 13,22" fill="#7c3aed"/>
   <polygon points="32,5 51,22 32,30" fill="#a78bfa"/>
-  <line x1="32" y1="32" x2="32" y2="27.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
-  <circle cx="32" cy="26.5" r="1.9" fill="#fff"/>
-  <rect x="24" y="32" width="16" height="12" rx="3.5" fill="#fff"/>
-  <rect x="26.5" y="35.75" width="11" height="4.5" rx="2.25" fill="#7c3aed"/>
-  <circle cx="29.5" cy="38" r="1" fill="#5eead4"/>
-  <circle cx="34.5" cy="38" r="1" fill="#5eead4"/>
+  <circle cx="32" cy="32" r="5" fill="#fff"/>
+  <polygon points="29.5,34 34.5,34 36.5,46 27.5,46" fill="#fff"/>
 </svg>
