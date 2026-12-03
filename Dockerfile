@@ -12,10 +12,12 @@ RUN set -eu; \
     esac; \
     echo "$arch-unknown-linux-gnu" > /rust-target; \
     rustup target add "$arch-unknown-linux-gnu"; \
+    : > /rust-linker; \
     if [ "$(uname -m)" != "$arch" ]; then \
       apt-get update; \
       apt-get install -y --no-install-recommends "gcc-$(echo "$arch" | tr _ -)-linux-gnu" "libc6-dev-$debarch-cross"; \
       rm -rf /var/lib/apt/lists/*; \
+      echo "$arch-linux-gnu-gcc" > /rust-linker; \
     fi
 COPY Cargo.toml Cargo.lock ./
 COPY src ./src
@@ -23,8 +25,9 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,id=cargo-target-$TARGETARCH,target=/src/target \
     set -eu; \
     target="$(cat /rust-target)"; \
-    arch="${target%%-*}"; \
-    export "CARGO_TARGET_$(echo "$target" | tr a-z- A-Z_)_LINKER=$(echo "$arch" | tr _ -)-linux-gnu-gcc"; \
+    if [ -s /rust-linker ]; then \
+      export "CARGO_TARGET_$(echo "$target" | tr a-z- A-Z_)_LINKER=$(cat /rust-linker)"; \
+    fi; \
     cargo build --release --locked --target "$target"; \
     cp "target/$target/release/obsidian-mcp" /obsidian-mcp
 
