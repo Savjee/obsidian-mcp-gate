@@ -12,7 +12,7 @@ You need Docker and an [Obsidian Sync](https://obsidian.md/sync) subscription.
 
 ![Architecture: an AI agent talks MCP to the gate inside the Docker container; the gate and Obsidian Headless share /vault; Obsidian Headless syncs with Obsidian Sync](docs/architecture.svg)
 
-## Run it
+## Quick start
 
 ```bash
 docker compose up -d --build
@@ -28,13 +28,7 @@ docker compose exec obsidian-mcp keys add inbox-writer --read 'Projects/**' --wr
 
 Each `keys add` prints the key once; only its hash is stored. Follow the sync with `docker compose logs -f`.
 
-## Running it on a server
-
-`docker compose` also loads `docker-compose.override.yml`, which publishes port 3000 on `127.0.0.1` only. `docker-compose.yml` itself publishes no ports, for platforms that pass it explicitly and route traffic over Docker's network. Either way:
-
-- **Use HTTPS.** Keys travel in an HTTP header, so put a TLS reverse proxy (Traefik, Caddy, nginx, ...) or a private network such as Tailscale in front of port `3000` before reaching it from another machine.
-- **Keep both volumes.** `/vault` holds the notes; `/config` holds the Obsidian login, sync state, keys and audit log. Without a persistent `/config`, every redeploy loses the login and the keys.
-- **Run the setup commands in the container** (`setup-sync`, `keys add ...`), the same as above.
+Locally, the port is published on `127.0.0.1` only. Keys travel in an HTTP header, so put HTTPS in front (a reverse proxy such as Caddy or Traefik, or Tailscale) before reaching it from another machine. Keep both volumes: `/vault` holds the notes; `/config` holds the Obsidian login, sync state, keys and audit log.
 
 ## Connecting an agent
 
@@ -63,6 +57,7 @@ keys revoke <name>
 - Hidden folders (`.obsidian`, `.trash`, ...) and symlinks are never accessible, whatever the patterns say.
 - A key without write patterns does not get the write tools at all.
 - Search results and file listings only include files the key may read.
+- Every MCP request is logged with its key name, to the container logs and `/config/mcp/audit.log`. Note contents and secrets never are.
 
 ## Tools
 
@@ -75,7 +70,7 @@ keys revoke <name>
 | `write_note` | Creates a note; replaces an existing one only with `overwrite: true`. | write |
 | `append_note` | Adds text to the end of a note, creating it if needed. | write |
 | `edit_note` | Replaces an exact piece of text. | read + write |
-| `delete_note` | Deletes one file by its exact path; no wildcards, no folders. | read + write |
+| `delete_note` | Deletes one file by its exact path; no wildcards, no folders. Obsidian Sync keeps it in its version history. | read + write |
 
 ### Search
 
@@ -95,16 +90,11 @@ All filters are optional, at least one of `text`, `properties`, `tag` is require
 Results are `path:line: text` for text matches, otherwise one path per line.
 Every search reads the files it is allowed to see; there is no index.
 
-## Good to know
-
-- **Audit log:** every MCP message is logged, one JSON line each, to `docker compose logs` and `/config/mcp/audit.log`: tool calls with key name, arguments and outcome; other messages (`initialize`, `tools/list`, ...) with key name and method; failed logins too. Note contents and secrets are never logged.
-- **Writes go straight to the vault folder.** Obsidian Headless picks them up and syncs them to your other devices. Deletions sync too; Obsidian Sync keeps deleted files in its version history, so you can restore them under *Deleted files* in the Sync settings.
-- **Extra safety net:** `docker compose exec obsidian-mcp ob sync-config --path /vault --mode pull-only` stops anything written in the container from syncing back.
-
-## Settings
+## Environment variables
 
 | Variable | Default | Meaning |
 |---|---|---|
+| `HOST` | `0.0.0.0` | Address the MCP server listens on. |
 | `PORT` | `3000` | Port of the MCP server. |
 | `VAULT_PATH` | `/vault` | Folder that holds the vault. |
 | `KEYS_FILE` | `/config/mcp/keys.json` | Where the keys are stored. |
